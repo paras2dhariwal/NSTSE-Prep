@@ -1,0 +1,8 @@
+{
+  "name": "NSTSE Class 9 Offline Prep",
+  "description": "Offline-first Class 9 NSTSE Olympiad preparation workbench with dynamic progressive quizzes, full-length mocks, 5000-question editable PDF bank, AI mentor, and deep performance reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
