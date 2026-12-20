@@ -10,7 +10,7 @@ export const HIGHER_ORDER_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-ns-5',
     subject: 'Mathematics',
-    chapter: 'Number Systems & Surds',
+    chapter: "Number Systems",
     topicTag: 'Surd Comparison & Value',
     tier: 3,
     build: (rng) => {
@@ -36,7 +36,7 @@ export const HIGHER_ORDER_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-ns-6',
     subject: 'Mathematics',
-    chapter: 'Number Systems & Surds',
+    chapter: "Number Systems",
     topicTag: 'Telescoping Surd Sum',
     tier: 5,
     build: (rng) => {
@@ -68,7 +68,7 @@ export const HIGHER_ORDER_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-poly-4',
     subject: 'Mathematics',
-    chapter: 'Polynomials & Identities',
+    chapter: "Polynomials",
     topicTag: 'Two-Condition Factor & Remainder',
     tier: 4,
     build: (rng) => {
@@ -97,7 +97,7 @@ export const HIGHER_ORDER_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-poly-5',
     subject: 'Mathematics',
-    chapter: 'Polynomials & Identities',
+    chapter: "Polynomials",
     topicTag: 'Fourth-Power Reciprocal Identity',
     tier: 5,
     build: (rng) => {
@@ -122,7 +122,7 @@ export const HIGHER_ORDER_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-geo-4',
     subject: 'Mathematics',
-    chapter: 'Lines, Angles, Triangles & Circles',
+    chapter: "Quadrilaterals",
     topicTag: 'Cyclic Quadrilateral Angles',
     tier: 4,
     build: (rng) => {
@@ -149,7 +149,7 @@ export const HIGHER_ORDER_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-men-3',
     subject: 'Mathematics',
-    chapter: "Heron's Formula & Surface Areas / Volumes",
+    chapter: "Areas & Mensuration",
     topicTag: 'Ratio Sides Heron Area',
     tier: 4,
     build: (rng) => {
@@ -451,7 +451,7 @@ export const HIGHER_ORDER_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'ct-log-4',
     subject: 'Critical Thinking',
-    chapter: 'Syllogisms, Blood Relations & Direction',
+    chapter: "Coding & Decoding",
     topicTag: 'Coded Arithmetic Operators',
     tier: 3,
     build: (rng) => {
@@ -480,7 +480,7 @@ export const HIGHER_ORDER_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'ct-spa-3',
     subject: 'Critical Thinking',
-    chapter: 'Spatial, Clock & Cube Reasoning',
+    chapter: "Higher-Order Thinking (HOTS)",
     topicTag: 'One-Face Painted Cube Count',
     tier: 4,
     build: (rng) => {
@@ -504,7 +504,7 @@ export const HIGHER_ORDER_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'ct-log-5',
     subject: 'Critical Thinking',
-    chapter: 'Syllogisms, Blood Relations & Direction',
+    chapter: "Higher-Order Thinking (HOTS)",
     topicTag: '3-Set Venn Counting',
     tier: 5,
     build: (rng) => {

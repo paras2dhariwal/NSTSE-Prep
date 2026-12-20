@@ -322,7 +322,7 @@ export const EXTRA_CHAPTER_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'ct-ser-3',
     subject: 'Critical Thinking',
-    chapter: 'Number, Alpha & Pattern Series',
+    chapter: "Coding & Decoding",
     topicTag: 'Alphanumeric Coding',
     tier: 1,
     build: (rng) => {
@@ -358,7 +358,7 @@ export const EXTRA_CHAPTER_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'ct-log-3',
     subject: 'Critical Thinking',
-    chapter: 'Syllogisms, Blood Relations & Direction',
+    chapter: "Logical & Inductive Reasoning",
     topicTag: 'Rank & Order Puzzle',
     tier: 2,
     build: (rng) => {
@@ -372,7 +372,7 @@ export const EXTRA_CHAPTER_TEMPLATES: QuestionTemplate[] = [
       );
       return {
         paramKey: `${total}-${fromTop}`,
-        prompt: `In a Class 9 NSTSE merit list of ${total} students, Paras ranks ${fromTop}th from the top. What is his rank from the bottom?`,
+        prompt: `In a Class 9 NSTSE merit list of ${total} students, Paras has rank ${fromTop} from the top. What is his rank from the bottom?`,
         options,
         correctIndex,
         explanation: `Rank from bottom = Total students - Rank from top + 1 = ${total} - ${fromTop} + 1 = ${fromBottom}.`,

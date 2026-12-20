@@ -1,4 +1,4 @@
-import { ALL_SUBJECTS } from '../data/syllabus';
+import { ALL_SUBJECTS, getMathAndCriticalThinkingSyllabus } from '../data/syllabus';
 import {
   CompletedSession,
   DeepReportData,
@@ -368,6 +368,16 @@ export function buildOfflineTutorReply(
 ): string {
   const q = question.toLowerCase();
   const metrics = aggregateMetrics(sessions, '1m');
+
+  if ((q.includes('syllabus') || q.includes('list chapters')) &&
+      (q.includes('math') || q.includes('critical thinking'))) {
+    const syllabus = getMathAndCriticalThinkingSyllabus();
+    const subjects = Object.keys(syllabus).filter((subject) => q.includes(subject.toLowerCase()) ||
+      (subject === 'Mathematics' && q.includes('math')));
+    return subjects.map((subject) =>
+      subject + '\n' + syllabus[subject].map((name, i) => (i + 1) + '. ' + name).join('\n')
+    ).join('\n\n');
+  }
 
   if (q.includes('weak') || q.includes('report') || q.includes('score') || q.includes('improve') || q.includes('study')) {
     const weak = metrics.weakChapters[0];

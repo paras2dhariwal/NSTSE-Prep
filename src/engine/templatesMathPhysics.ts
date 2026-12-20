@@ -33,12 +33,12 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-ns-1',
     subject: 'Mathematics',
-    chapter: 'Number Systems & Surds',
+    chapter: "Number Systems",
     topicTag: 'Rationalization',
     tier: 1,
     build: (rng) => {
       const a = rng.int(2, 8);
-      const b = rng.int(1, 5);
+      const b = rng.pick([2, 3, 5]);
       const num = a * a - b;
       // Avoid zero denominator
       const denom = num === 0 ? 1 : num;
@@ -67,7 +67,7 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-ns-2',
     subject: 'Mathematics',
-    chapter: 'Number Systems & Surds',
+    chapter: "Number Systems",
     topicTag: 'Laws of Exponents',
     tier: 2,
     build: (rng) => {
@@ -95,7 +95,7 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-ns-3',
     subject: 'Mathematics',
-    chapter: 'Number Systems & Surds',
+    chapter: "Number Systems",
     topicTag: 'Recurring Decimals',
     tier: 3,
     build: (rng) => {
@@ -124,7 +124,7 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-ns-4',
     subject: 'Mathematics',
-    chapter: 'Number Systems & Surds',
+    chapter: "Number Systems",
     topicTag: 'Nested Surd Olympiad',
     tier: 5,
     build: (rng) => {
@@ -152,7 +152,7 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-poly-1',
     subject: 'Mathematics',
-    chapter: 'Polynomials & Identities',
+    chapter: "Polynomials",
     topicTag: 'Remainder Theorem',
     tier: 2,
     build: (rng) => {
@@ -180,7 +180,7 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-poly-2',
     subject: 'Mathematics',
-    chapter: 'Polynomials & Identities',
+    chapter: "Polynomials",
     topicTag: 'Reciprocal Powers',
     tier: 4,
     build: (rng) => {
@@ -205,7 +205,7 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-poly-3',
     subject: 'Mathematics',
-    chapter: 'Polynomials & Identities',
+    chapter: "Polynomials",
     topicTag: 'Conditional Cubic Identity',
     tier: 5,
     build: (rng) => {
@@ -231,7 +231,7 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-coord-1',
     subject: 'Mathematics',
-    chapter: 'Coordinate Geometry & Linear Equations',
+    chapter: "Coordinate Geometry",
     topicTag: 'Distance from Axes',
     tier: 1,
     build: (rng) => {
@@ -260,7 +260,7 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-coord-2',
     subject: 'Mathematics',
-    chapter: 'Coordinate Geometry & Linear Equations',
+    chapter: "Linear Equations in Two Variables",
     topicTag: 'Area Enclosed by Lines',
     tier: 4,
     build: (rng) => {
@@ -288,7 +288,7 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-geo-1',
     subject: 'Mathematics',
-    chapter: 'Lines, Angles, Triangles & Circles',
+    chapter: "Lines and Angles",
     topicTag: 'Parallel Transversal',
     tier: 2,
     build: (rng) => {
@@ -319,7 +319,7 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-geo-2',
     subject: 'Mathematics',
-    chapter: 'Lines, Angles, Triangles & Circles',
+    chapter: "Triangles",
     topicTag: 'Angle Bisectors in Triangle',
     tier: 3,
     build: (rng) => {
@@ -343,7 +343,7 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-geo-3',
     subject: 'Mathematics',
-    chapter: 'Lines, Angles, Triangles & Circles',
+    chapter: "Circles",
     topicTag: 'Chord & Radius Geometry',
     tier: 5,
     build: (rng) => {
@@ -372,7 +372,7 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-men-1',
     subject: 'Mathematics',
-    chapter: "Heron's Formula & Surface Areas / Volumes",
+    chapter: "Areas & Mensuration",
     topicTag: "Heron's Formula",
     tier: 3,
     build: (rng) => {
@@ -400,7 +400,7 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-men-2',
     subject: 'Mathematics',
-    chapter: "Heron's Formula & Surface Areas / Volumes",
+    chapter: "Areas & Mensuration",
     topicTag: 'Cone & Sphere Conversion',
     tier: 5,
     build: (rng) => {
@@ -426,7 +426,7 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-stat-1',
     subject: 'Mathematics',
-    chapter: 'Statistics & Probability',
+    chapter: "Sequences, Progressions, and Probability",
     topicTag: 'Mean Adjustment',
     tier: 2,
     build: (rng) => {
@@ -453,7 +453,7 @@ export const MATH_PHYSICS_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'mat-stat-2',
     subject: 'Mathematics',
-    chapter: 'Statistics & Probability',
+    chapter: "Sequences, Progressions, and Probability",
     topicTag: 'Empirical Probability',
     tier: 4,
     build: (rng) => {

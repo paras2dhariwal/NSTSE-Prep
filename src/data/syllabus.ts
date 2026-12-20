@@ -9,11 +9,11 @@ export const ALL_SUBJECTS: SubjectId[] = [
 ];
 
 export const SUBJECT_DESCRIPTIONS: Record<SubjectId, string> = {
-  Mathematics: 'Number systems, polynomials, Euclidean geometry, mensuration, and probability',
+  Mathematics: 'Number systems, algebra, coordinate geometry, Euclidean geometry, mensuration, sequences, and probability',
   Physics: 'Kinematics, Newtonian mechanics, gravitation, work-energy, and acoustics',
   Chemistry: 'States of matter, mixtures, mole concept, and atomic structure',
   Biology: 'Cell organelles, tissues, biodiversity, health, and food resource science',
-  'Critical Thinking': 'Deductive logic, spatial folding, analytical puzzles, and pattern series',
+  'Critical Thinking': 'Logical reasoning, real-life application, decision making, higher-order thinking, and coding and decoding',
 };
 
 export const NSTSE_CHAPTERS: ChapterInfo[] = [
@@ -21,38 +21,68 @@ export const NSTSE_CHAPTERS: ChapterInfo[] = [
   {
     id: 'math-number-systems',
     subject: 'Mathematics',
-    name: 'Number Systems & Surds',
+    name: 'Number Systems',
     summary: 'Rationalization, laws of exponents, recurring decimals, and real number identities',
   },
   {
     id: 'math-polynomials',
     subject: 'Mathematics',
-    name: 'Polynomials & Identities',
+    name: 'Polynomials',
     summary: 'Remainder theorem, factor theorem, and algebraic cube/square expansions',
   },
   {
     id: 'math-linear-coord',
     subject: 'Mathematics',
-    name: 'Coordinate Geometry & Linear Equations',
-    summary: 'Cartesian quadrants, intercepts, distance from axes, and linear solutions',
+    name: 'Coordinate Geometry',
+    summary: 'Cartesian quadrants, coordinates, distances, and plotting points',
+  },
+  {
+    id: 'math-linear-equations',
+    subject: 'Mathematics',
+    name: 'Linear Equations in Two Variables',
+    summary: 'Solution pairs, graphs, intercepts, and linear models',
+  },
+  {
+    id: 'math-euclid',
+    subject: 'Mathematics',
+    name: 'Introduction to Euclid’s Geometry',
+    summary: 'Axioms, postulates, definitions, and deductions',
   },
   {
     id: 'math-geometry',
     subject: 'Mathematics',
-    name: 'Lines, Angles, Triangles & Circles',
-    summary: 'Parallel transversals, congruence, cyclic quadrilaterals, and chord properties',
+    name: 'Lines and Angles',
+    summary: 'Linear pairs, vertically opposite angles, and parallel lines',
+  },
+  {
+    id: 'math-triangles',
+    subject: 'Mathematics',
+    name: 'Triangles',
+    summary: 'Congruence, angle properties, and triangle inequalities',
+  },
+  {
+    id: 'math-quadrilaterals',
+    subject: 'Mathematics',
+    name: 'Quadrilaterals',
+    summary: 'Parallelograms, diagonals, and angle properties',
+  },
+  {
+    id: 'math-circles',
+    subject: 'Mathematics',
+    name: 'Circles',
+    summary: 'Chords, arcs, central angles, and cyclic figures',
   },
   {
     id: 'math-mensuration',
     subject: 'Mathematics',
-    name: "Heron's Formula & Surface Areas / Volumes",
-    summary: 'Triangle area, cones, spheres, cylinders, and frustum ratios',
+    name: 'Areas & Mensuration',
+    summary: "Heron's formula, surface areas, volumes, and composite figures",
   },
   {
     id: 'math-stats-prob',
     subject: 'Mathematics',
-    name: 'Statistics & Probability',
-    summary: 'Mean, median, empirical probability, and frequency distribution analysis',
+    name: 'Sequences, Progressions, and Probability',
+    summary: 'Arithmetic and geometric patterns, means, frequency tables, and probability',
   },
 
   // Physics
@@ -149,23 +179,64 @@ export const NSTSE_CHAPTERS: ChapterInfo[] = [
   {
     id: 'ct-series',
     subject: 'Critical Thinking',
-    name: 'Number, Alpha & Pattern Series',
-    summary: 'Second-order differences, alternating sequences, and alphanumeric matrix rules',
+    name: 'Logical & Inductive Reasoning',
+    summary: 'Pattern recognition, syllogisms, and inference from examples',
   },
   {
     id: 'ct-spatial',
     subject: 'Critical Thinking',
-    name: 'Spatial, Clock & Cube Reasoning',
-    summary: 'Painted cube cuts, clock hand angles, mirror images, and Venn sets',
+    name: 'Conscious Application in Real Life',
+    summary: 'Apply information, estimates, and evidence to everyday situations',
   },
   {
     id: 'ct-logic',
     subject: 'Critical Thinking',
-    name: 'Syllogisms, Blood Relations & Direction',
-    summary: 'Shortest-path displacement, family tree deduction, and truth-teller puzzles',
+    name: 'Tactics & Strategies in Decision Making',
+    summary: 'Compare plans, constraints, risks, and outcomes',
+  },
+  {
+    id: 'ct-hots',
+    subject: 'Critical Thinking',
+    name: 'Higher-Order Thinking (HOTS)',
+    summary: 'Spatial reasoning, multi-step analysis, and evaluation of conclusions',
+  },
+  {
+    id: 'ct-coding',
+    subject: 'Critical Thinking',
+    name: 'Coding & Decoding',
+    summary: 'Letter shifts, symbol substitutions, and coded operations',
   },
 ];
 
 export function getChaptersForSubjects(subjects: SubjectId[]): ChapterInfo[] {
   return NSTSE_CHAPTERS.filter((c) => subjects.includes(c.subject));
+}
+
+// Older saved sessions used combined chapter names. Expand those selections
+// when generating a retry so they retain their original coverage.
+const LEGACY_CHAPTERS: Record<string, string[]> = {
+  'Number Systems & Surds': ['Number Systems'],
+  'Polynomials & Identities': ['Polynomials'],
+  'Coordinate Geometry & Linear Equations': ['Coordinate Geometry', 'Linear Equations in Two Variables'],
+  'Lines, Angles, Triangles & Circles': ['Lines and Angles', 'Triangles', 'Quadrilaterals', 'Circles'],
+  "Heron's Formula & Surface Areas / Volumes": ['Areas & Mensuration'],
+  'Statistics & Probability': ['Sequences, Progressions, and Probability'],
+  'Number, Alpha & Pattern Series': ['Logical & Inductive Reasoning', 'Coding & Decoding'],
+  'Spatial, Clock & Cube Reasoning': ['Higher-Order Thinking (HOTS)'],
+  'Syllogisms, Blood Relations & Direction': [
+    'Logical & Inductive Reasoning', 'Tactics & Strategies in Decision Making',
+    'Higher-Order Thinking (HOTS)', 'Coding & Decoding',
+  ],
+};
+
+export function resolveChapterNames(names: string[]): string[] {
+  return [...new Set(names.flatMap((name) => LEGACY_CHAPTERS[name] ?? [name]))];
+}
+
+export function getMathAndCriticalThinkingSyllabus(): Record<string, string[]> {
+  return Object.fromEntries(
+    (['Mathematics', 'Critical Thinking'] as SubjectId[]).map((subject) => [
+      subject, getChaptersForSubjects([subject]).map((chapter) => chapter.name),
+    ])
+  );
 }

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { SyllabusOverview } from './SyllabusOverview';
 import {
   ArrowLeft,
   Check,
@@ -90,7 +91,7 @@ export const SessionConfigView: React.FC<SessionConfigViewProps> = ({
   );
   const [error, setError] = useState<string>('');
   const [previewSubject, setPreviewSubject] = useState<SubjectId>('Physics');
-  const [previewCount, setPreviewCount] = useState<number>(600);
+  const [previewCount, setPreviewCount] = useState<number>(1000);
   const [previewLevelFilter, setPreviewLevelFilter] = useState<string>('ALL');
   const [previewPage, setPreviewPage] = useState<number>(1);
   const [expandAllPreview, setExpandAllPreview] = useState<boolean>(false);
@@ -227,6 +228,8 @@ export const SessionConfigView: React.FC<SessionConfigViewProps> = ({
               })}
             </div>
           </div>
+
+          {category !== 'chapter_wise' && <SyllabusOverview subjects={subjects} />}
 
           {/* 2. Chapter Selector (only for Chapter-Wise) */}
           {category === 'chapter_wise' && (

@@ -11,7 +11,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { ALL_SUBJECTS } from '../data/syllabus';
+import { ALL_SUBJECTS, getMathAndCriticalThinkingSyllabus } from '../data/syllabus';
+import { SyllabusOverview } from './SyllabusOverview';
 import {
   aggregateMetrics,
   buildOfflineTutorReply,
@@ -78,6 +79,7 @@ export const AiMentorView: React.FC<AiMentorViewProps> = ({
           persona: 'Gemini 4 Hydrogen',
           history: historyContext.slice(-6).map((m) => ({ role: m.role, text: m.text })),
           context: {
+            currentMathAndCriticalThinkingSyllabus: getMathAndCriticalThinkingSyllabus(),
             overallAccuracy: summary.overallAccuracy,
             sessionsCount: summary.sessionsCount,
             weakChapters: summary.weakChapters,
@@ -567,6 +569,7 @@ export const AiMentorView: React.FC<AiMentorViewProps> = ({
 
       {/* Right: Pattern-Based Reminders */}
       <section className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-6 space-y-5">
+        <SyllabusOverview />
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
             <h2 className="text-lg font-bold text-slate-900">Smart Study Reminders</h2>

@@ -17,6 +17,8 @@ import {
   ReportTimeline,
 } from '../types/nstse';
 import { toPlainEnglish } from '../utils/plainEnglish';
+import { SyllabusOverview } from './SyllabusOverview';
+import { getMathAndCriticalThinkingSyllabus } from '../data/syllabus';
 
 interface ReportsViewProps {
   sessions: CompletedSession[];
@@ -66,6 +68,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ sessions }) => {
             overallAccuracy: metrics.overallAccuracy,
             avgSecondsPerQuestion: metrics.avgSecondsPerQuestion,
             subjectBreakdown: metrics.subjectBreakdown,
+            currentMathAndCriticalThinkingSyllabus: getMathAndCriticalThinkingSyllabus(),
             weakChapters: metrics.weakChapters,
             strongChapters: metrics.strongChapters,
             tierAccuracy: metrics.tierAccuracy,
@@ -147,6 +150,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ sessions }) => {
       </section>
 
       {/* Quantitative KPI Row */}
+      <SyllabusOverview />
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-xs text-slate-500">Sessions ({TIMELINE_LABELS[timeline]})</p>

@@ -7,7 +7,8 @@ import {
   QUESTIONS_PER_SUBJECT_BANK,
   validateSessionConfig,
 } from './questionGenerator';
-import { ALL_SUBJECTS } from '../data/syllabus';
+import { ALL_SUBJECTS, NSTSE_CHAPTERS, resolveChapterNames } from '../data/syllabus';
+import { ALL_TEMPLATES } from './questionGenerator';
 import { aggregateMetrics, filterSessionsByTimeline } from './analyticsEngine';
 import { checkLoginCredentials } from './storage';
 import { CompletedSession, SessionConfig } from '../types/nstse';
@@ -92,12 +93,13 @@ test('stopping or leaving a session changes questions completely instead of shuf
 test('1000-question PDF bank generates 400-800+ Class 9 Medium-to-Critical questions per subject', () => {
   const allowedLabels = new Set(['Medium', 'Hard', 'Complex', 'Critical', 'Super Critical']);
   for (const subject of ALL_SUBJECTS) {
-    const bank600 = generateBankQuestionsForSubject(subject, 0, 600);
+    const bank600 = generateBankQuestionsForSubject(subject, 0, QUESTIONS_PER_SUBJECT_BANK);
     const tailBatch = generateBankQuestionsForSubject(subject, QUESTIONS_PER_SUBJECT_BANK - 25, 25);
-    assert.equal(bank600.length, 600);
+    assert.equal(bank600.length, QUESTIONS_PER_SUBJECT_BANK);
     assert.equal(tailBatch.length, 25);
     assert.equal(tailBatch[24].questionNumber, 1000);
     assert.ok(tailBatch[24].bankRef?.endsWith('-1000'));
+    assert.deepEqual(tailBatch, bank600.slice(-25), 'Bank slices must be stable');
 
     const seenLevels = new Set<string>();
     for (const q of [...bank600, ...tailBatch]) {
@@ -111,6 +113,34 @@ test('1000-question PDF bank generates 400-800+ Class 9 Medium-to-Critical quest
     assert.equal(seenLevels.has('Complex'), true);
     assert.equal(seenLevels.has('Critical'), true);
     assert.equal(seenLevels.has('Super Critical'), true);
+  }
+});
+
+test('syllabus chapters are unique and every template belongs to the syllabus', () => {
+  assert.equal(new Set(NSTSE_CHAPTERS.map(c => c.id)).size, NSTSE_CHAPTERS.length);
+  assert.equal(new Set(NSTSE_CHAPTERS.map(c => c.subject + '::' + c.name)).size, NSTSE_CHAPTERS.length);
+  assert.equal(new Set(ALL_TEMPLATES.map(t => t.id)).size, ALL_TEMPLATES.length);
+  for (const template of ALL_TEMPLATES) {
+    assert.ok(NSTSE_CHAPTERS.some(c => c.subject === template.subject && c.name === template.chapter), template.id);
+  }
+  for (const chapter of NSTSE_CHAPTERS.filter(c => ['Mathematics', 'Critical Thinking'].includes(c.subject))) {
+    const tiers = new Set(ALL_TEMPLATES.filter(t => t.subject === chapter.subject && t.chapter === chapter.name).map(t => t.tier));
+    assert.deepEqual([...tiers].sort(), [1, 2, 3, 4, 5], chapter.name);
+  }
+  assert.deepEqual(resolveChapterNames(['Coordinate Geometry & Linear Equations', 'Coordinate Geometry']),
+    ['Coordinate Geometry', 'Linear Equations in Two Variables']);
+});
+
+test('chapter-wise questions stay within the selected chapters and report their template tier', () => {
+  const questions = generateSessionQuestions({
+    category: 'chapter_wise', mode: 'quiz', subjects: ['Mathematics', 'Critical Thinking'],
+    chapters: ['Triangles', 'Coding & Decoding'], questionCount: 50,
+    secondsPerQuestion: 45, totalMinutesLimit: 40,
+  }, new Set(), 123);
+  assert.equal(questions.length, 50);
+  for (const question of questions) {
+    assert.ok(['Triangles', 'Coding & Decoding'].includes(question.chapter));
+    assert.equal(question.difficultyTier, ALL_TEMPLATES.find(t => t.id === question.templateId)?.tier);
   }
 });
 

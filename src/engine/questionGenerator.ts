@@ -8,7 +8,9 @@ import { SeededRNG } from './prng';
 import { CHEM_BIO_CT_TEMPLATES } from './templatesChemBioCT';
 import { EXTRA_CHAPTER_TEMPLATES } from './templatesExtra';
 import { HIGHER_ORDER_TEMPLATES } from './templatesHigherOrder';
+import { EXPANDED_TEMPLATES } from './templatesExpanded';
 import { MATH_PHYSICS_TEMPLATES, QuestionTemplate } from './templatesMathPhysics';
+import { getChaptersForSubjects, resolveChapterNames } from '../data/syllabus';
 
 export const MIN_QUESTIONS_PER_SESSION = 25;
 export const QUESTIONS_PER_SUBJECT_BANK = 1000;
@@ -18,6 +20,7 @@ export const ALL_TEMPLATES: QuestionTemplate[] = [
   ...CHEM_BIO_CT_TEMPLATES,
   ...EXTRA_CHAPTER_TEMPLATES,
   ...HIGHER_ORDER_TEMPLATES,
+  ...EXPANDED_TEMPLATES,
 ];
 
 export const TIER_LABELS: Record<DifficultyTier, string> = {
@@ -56,6 +59,9 @@ export function validateSessionConfig(config: SessionConfig): string | null {
   if (config.category === 'chapter_wise' && config.chapters.length === 0) {
     return 'Select at least one chapter for Chapter-Wise practice.';
   }
+  if (config.chapters.length > 0 && getPoolForConfig(config).length === 0) {
+    return 'No questions are available for the selected chapters and subjects.';
+  }
   if (!Number.isFinite(config.questionCount) || config.questionCount < MIN_QUESTIONS_PER_SESSION) {
     return `Minimum ${MIN_QUESTIONS_PER_SESSION} questions required per session.`;
   }
@@ -71,8 +77,8 @@ export function validateSessionConfig(config: SessionConfig): string | null {
 function getPoolForConfig(config: SessionConfig): QuestionTemplate[] {
   const bySubject = ALL_TEMPLATES.filter((t) => config.subjects.includes(t.subject));
   if (config.chapters && config.chapters.length > 0) {
-    const byChapter = bySubject.filter((t) => config.chapters.includes(t.chapter));
-    if (byChapter.length > 0) return byChapter;
+    const names = new Set(resolveChapterNames(config.chapters));
+    return bySubject.filter((t) => names.has(t.chapter));
   }
   return bySubject;
 }
@@ -89,11 +95,12 @@ function pickTemplateForSlot(
     : pool;
   const activePool = scoped.length > 0 ? scoped : pool;
 
-  // Prefer templates closest to desiredTier and avoid repeating the exact same template back-to-back
-  const scored = activePool.map((t) => {
-    const tierDist = Math.abs(t.tier - desiredTier);
+  const nearestDistance = Math.min(...activePool.map((t) => Math.abs(t.tier - desiredTier)));
+  const nearest = activePool.filter((t) => Math.abs(t.tier - desiredTier) === nearestDistance);
+  // Choose from the nearest available tier and discourage immediate template repeats.
+  const scored = nearest.map((t) => {
     const recentPenalty = recentTemplateIds.slice(-3).includes(t.id) ? 3 : 0;
-    return { t, cost: tierDist * 2 + recentPenalty + rng.next() * 0.8 };
+    return { t, cost: recentPenalty + rng.next() * 0.8 };
   });
   scored.sort((a, b) => a.cost - b.cost);
   const topCandidates = scored.slice(0, Math.min(3, scored.length));
@@ -114,13 +121,25 @@ export function generateSessionQuestions(
   const usedInPaper = new Set<string>();
   const recentTemplateIds: string[] = [];
   const questions: Question[] = [];
+  const chapterOrder = new Map<SubjectId, string[]>();
+  const subjectPositions = new Map<SubjectId, number>();
+  const activeSubjects = [...new Set(pool.map((t) => t.subject))];
+  for (const subject of activeSubjects) {
+    const names = [...new Set(pool.filter((t) => t.subject === subject).map((t) => t.chapter))];
+    chapterOrder.set(subject, new SeededRNG('chapters-' + sessionNonce + '-' + subject).shuffle(names));
+  }
 
   for (let i = 0; i < total; i++) {
     const desiredTier = targetTierForPosition(i, total);
-    const assignedSubject =
-      config.subjects.length > 1
-        ? config.subjects[i % config.subjects.length]
-        : config.subjects[0];
+    const assignedSubject = activeSubjects[i % activeSubjects.length];
+    const position = subjectPositions.get(assignedSubject) ?? 0;
+    const chapters = chapterOrder.get(assignedSubject)!;
+    const rotated = [...chapters.slice(position % chapters.length), ...chapters.slice(0, position % chapters.length)];
+    const chapter = rotated.find((name) => pool.some(
+      (t) => t.subject === assignedSubject && t.chapter === name && t.tier === desiredTier
+    )) ?? rotated[0];
+    subjectPositions.set(assignedSubject, position + 1);
+    const chapterPool = pool.filter((t) => t.subject === assignedSubject && t.chapter === chapter);
 
     let chosen: Question | null = null;
 
@@ -128,7 +147,7 @@ export function generateSessionQuestions(
       const seed = `nstse-${sessionNonce}-slot-${i}-try-${attempt}`;
       const rng = new SeededRNG(seed);
       const template = pickTemplateForSlot(
-        pool,
+        chapterPool,
         assignedSubject,
         desiredTier,
         rng,
@@ -150,7 +169,7 @@ export function generateSessionQuestions(
           100,
           Math.max(8, Math.round(10 + (i / Math.max(1, total - 1)) * 90))
         );
-        const effectiveTier = Math.max(desiredTier, template.tier) as DifficultyTier;
+        const effectiveTier = template.tier;
         const bankNumber = ((sessionNonce * 17 + i * 37 + attempt * 13) % QUESTIONS_PER_SUBJECT_BANK) + 1;
         const bankRef =
           config.category === 'question_bank_pdf'
@@ -166,7 +185,7 @@ export function generateSessionQuestions(
           topicTag: template.topicTag,
           difficultyTier: effectiveTier,
           difficultyLabel: TIER_LABELS[effectiveTier],
-          difficultyScore: progressiveScore,
+          difficultyScore: scoreForTier(effectiveTier, progressiveScore),
           questionNumber: i + 1,
           prompt: built.prompt,
           options: built.options,
@@ -187,6 +206,15 @@ export function generateSessionQuestions(
   return questions;
 }
 
+function scoreForTier(tier: DifficultyTier, positionScore: number): number {
+  return Math.max((tier - 1) * 20 + 1, Math.min(tier * 20, positionScore));
+}
+
+/** The bank uses five equal, stable ranges, independent of the requested slice. */
+function bankTier(index: number): DifficultyTier {
+  return Math.min(5, Math.floor(index / (QUESTIONS_PER_SUBJECT_BANK / 5)) + 1) as DifficultyTier;
+}
+
 /**
  * Generates a deterministic slice of the 1,000-question-per-subject Question Bank
  * for browsing or exporting, while interactive practice sessions still use
@@ -201,32 +229,25 @@ export function generateBankQuestionsForSubject(
   const clampedStart = Math.max(0, Math.min(QUESTIONS_PER_SUBJECT_BANK - 1, startIndexZeroBased));
   const actualCount = Math.min(count, QUESTIONS_PER_SUBJECT_BANK - clampedStart);
   const out: Question[] = [];
-  const tierTotal = clampedStart === 0 && actualCount >= 50 ? actualCount : QUESTIONS_PER_SUBJECT_BANK;
-
-  // Group templates by tier so every level (Medium -> Hard -> Complex -> Critical -> Super Critical) has dedicated slots
-  const byTier = new Map<DifficultyTier, QuestionTemplate[]>();
-  for (const tier of [1, 2, 3, 4, 5] as DifficultyTier[]) {
-    const exact = pool.filter((t) => t.tier === tier);
-    const nearest =
-      exact.length > 0
-        ? exact
-        : [...pool].sort((a, b) => Math.abs(a.tier - tier) - Math.abs(b.tier - tier));
-    byTier.set(tier, nearest);
-  }
+  const chapters = getChaptersForSubjects([subject]).map((chapter) => chapter.name)
+    .filter((name) => pool.some((t) => t.chapter === name));
+  if (!chapters.length) return out;
 
   for (let offset = 0; offset < actualCount; offset++) {
     const bankIdx = clampedStart + offset;
-    const posForTier = tierTotal === actualCount ? offset : bankIdx;
-    const desiredTier = targetTierForPosition(posForTier, tierTotal);
-    const tierPool = byTier.get(desiredTier) ?? pool;
+    const desiredTier = bankTier(bankIdx);
     const rng = new SeededRNG(`bank-${subject}-${bankIdx}`);
-    const template = tierPool[(bankIdx + offset) % tierPool.length];
+    const chapter = chapters[bankIdx % chapters.length];
+    const chapterPool = pool.filter((t) => t.chapter === chapter);
+    const distance = Math.min(...chapterPool.map((t) => Math.abs(t.tier - desiredTier)));
+    const tierPool = chapterPool.filter((t) => Math.abs(t.tier - desiredTier) === distance);
+    const template = rng.pick(tierPool);
     const built = template.build(rng, bankIdx + 100);
     const num = bankIdx + 1;
-    const effectiveTier = Math.max(desiredTier, template.tier) as DifficultyTier;
+    const effectiveTier = template.tier;
     const progressiveScore = Math.min(
       100,
-      Math.max(30, Math.round(30 + (posForTier / Math.max(1, tierTotal - 1)) * 70))
+      Math.max(10, Math.round(10 + (bankIdx / (QUESTIONS_PER_SUBJECT_BANK - 1)) * 90))
     );
 
     out.push({
@@ -238,7 +259,7 @@ export function generateBankQuestionsForSubject(
       topicTag: template.topicTag,
       difficultyTier: effectiveTier,
       difficultyLabel: TIER_LABELS[effectiveTier],
-      difficultyScore: progressiveScore,
+      difficultyScore: scoreForTier(effectiveTier, progressiveScore),
       questionNumber: num,
       prompt: built.prompt,
       options: built.options,

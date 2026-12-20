@@ -487,7 +487,7 @@ export const CHEM_BIO_CT_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'ct-ser-1',
     subject: 'Critical Thinking',
-    chapter: 'Number, Alpha & Pattern Series',
+    chapter: "Logical & Inductive Reasoning",
     topicTag: 'Second-Order Difference Series',
     tier: 2,
     build: (rng) => {
@@ -517,7 +517,7 @@ export const CHEM_BIO_CT_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'ct-ser-2',
     subject: 'Critical Thinking',
-    chapter: 'Number, Alpha & Pattern Series',
+    chapter: "Logical & Inductive Reasoning",
     topicTag: 'Square/Cube Offset Sequence',
     tier: 4,
     build: (rng) => {
@@ -543,7 +543,7 @@ export const CHEM_BIO_CT_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'ct-spa-1',
     subject: 'Critical Thinking',
-    chapter: 'Spatial, Clock & Cube Reasoning',
+    chapter: "Higher-Order Thinking (HOTS)",
     topicTag: 'Painted Cube Slicing',
     tier: 5,
     build: (rng) => {
@@ -572,7 +572,7 @@ export const CHEM_BIO_CT_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'ct-spa-2',
     subject: 'Critical Thinking',
-    chapter: 'Spatial, Clock & Cube Reasoning',
+    chapter: "Higher-Order Thinking (HOTS)",
     topicTag: 'Clock Hand Angle',
     tier: 3,
     build: (rng) => {
@@ -599,7 +599,7 @@ export const CHEM_BIO_CT_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'ct-log-1',
     subject: 'Critical Thinking',
-    chapter: 'Syllogisms, Blood Relations & Direction',
+    chapter: "Higher-Order Thinking (HOTS)",
     topicTag: 'Shortest Displacement',
     tier: 3,
     build: (rng) => {
@@ -626,7 +626,7 @@ export const CHEM_BIO_CT_TEMPLATES: QuestionTemplate[] = [
   {
     id: 'ct-log-2',
     subject: 'Critical Thinking',
-    chapter: 'Syllogisms, Blood Relations & Direction',
+    chapter: "Logical & Inductive Reasoning",
     topicTag: 'Truth-Teller Deduction',
     tier: 5,
     build: (rng) => {
