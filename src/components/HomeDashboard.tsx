@@ -75,10 +75,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     {
       id: 'question_bank_pdf',
       index: '04',
-      title: 'Question-Bank PDFs (400–1,000 Qs / Subject)',
+      title: 'Question-Bank PDFs (up to 1,500 Qs)',
       subtitle:
-        'Browse, print, or solve Interactive Editable PDFs with 400–1,000 Class 9 questions per subject across Medium, Hard, Complex, Critical & Super Critical levels.',
-      meta: '400–1,000 Qs/Subject · Class 9 Medium→Critical · Editable OMR',
+        'Browse, print, or solve Class 9 questions across Medium, Hard, Complex, Critical and Super Critical levels. Mathematics includes 1,500 questions.',
+      meta: '1,500 Mathematics · 1,000 Other Subjects · Editable OMR',
       cta: 'Open Editable PDF Bank',
       icon: <FileSpreadsheet className="w-5 h-5 text-blue-700" aria-hidden="true" />,
     },

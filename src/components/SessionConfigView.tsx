@@ -15,8 +15,8 @@ import {
 } from '../data/syllabus';
 import {
   generateBankQuestionsForSubject,
+  bankSizeForSubject,
   MIN_QUESTIONS_PER_SESSION,
-  QUESTIONS_PER_SUBJECT_BANK,
   validateSessionConfig,
 } from '../engine/questionGenerator';
 import {
@@ -42,7 +42,7 @@ const CATEGORY_META: Record<
       'Pick one or multiple subjects. Difficulty escalates automatically from Q1 to the toughest final Olympiad questions.',
     defaultSubjects: ['Physics'],
     defaultMode: 'quiz',
-    defaultCount: 25,
+    defaultCount: 50,
   },
   chapter_wise: {
     title: 'Chapter-Wise Practice Quiz & Mocks',
@@ -50,7 +50,7 @@ const CATEGORY_META: Record<
       'Select your subjects, then choose one or more specific Class 9 chapters to drill with fresh numericals.',
     defaultSubjects: ['Mathematics'],
     defaultMode: 'quiz',
-    defaultCount: 25,
+    defaultCount: 50,
   },
   full_length: {
     title: 'Full-Length NSTSE Mock Paper',
@@ -58,10 +58,10 @@ const CATEGORY_META: Record<
       'Multi-subject Class 9 NSTSE simulation with progressive difficulty and slide-only paper navigation.',
     defaultSubjects: [...ALL_SUBJECTS],
     defaultMode: 'mock',
-    defaultCount: 25,
+    defaultCount: 100,
   },
   question_bank_pdf: {
-    title: 'Question-Bank PDFs · 400 to 1,000 Questions per Subject',
+    title: 'Question-Bank PDFs · 1,500 Mathematics Questions',
     subtitle:
       'Open an Interactive Editable PDF (clickable OMR bubbles, margin notes, instant or final check) or browse & print 400–800+ Class 9 questions per subject across Medium, Hard, Complex, Critical, and Super Critical levels.',
     defaultSubjects: ['Physics', 'Mathematics'],
@@ -91,7 +91,7 @@ export const SessionConfigView: React.FC<SessionConfigViewProps> = ({
   );
   const [error, setError] = useState<string>('');
   const [previewSubject, setPreviewSubject] = useState<SubjectId>('Physics');
-  const [previewCount, setPreviewCount] = useState<number>(1000);
+  const [previewCount, setPreviewCount] = useState<number>(1500);
   const [previewLevelFilter, setPreviewLevelFilter] = useState<string>('ALL');
   const [previewPage, setPreviewPage] = useState<number>(1);
   const [expandAllPreview, setExpandAllPreview] = useState<boolean>(false);
@@ -104,7 +104,7 @@ export const SessionConfigView: React.FC<SessionConfigViewProps> = ({
   const previewQuestions = useMemo(
     () =>
       showPdfPreview
-        ? generateBankQuestionsForSubject(previewSubject, 0, previewCount)
+        ? generateBankQuestionsForSubject(previewSubject, 0, Math.min(previewCount, bankSizeForSubject(previewSubject)))
         : [],
     [previewSubject, previewCount, showPdfPreview]
   );
@@ -158,11 +158,15 @@ export const SessionConfigView: React.FC<SessionConfigViewProps> = ({
       return;
     }
     setError('');
-    onLaunchSession(cfg);
+    try {
+      onLaunchSession(cfg);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Unable to generate this paper.');
+    }
   };
 
   const countPresets =
-    category === 'question_bank_pdf' ? [25, 400, 600, 800, 1000] : [25, 35, 50, 75];
+    category === 'question_bank_pdf' ? [25, 400, 600, 1000, 1500] : [25, 50, 75, 100, 150, 200];
 
   return (
     <main className="mx-auto max-w-5xl px-4 sm:px-6 py-8 space-y-6">
@@ -220,7 +224,7 @@ export const SessionConfigView: React.FC<SessionConfigViewProps> = ({
                     </div>
                     <p className="mt-1 text-xs text-slate-500 line-clamp-2">
                       {category === 'question_bank_pdf'
-                        ? `${QUESTIONS_PER_SUBJECT_BANK.toLocaleString()} Offline Questions · ${SUBJECT_DESCRIPTIONS[sub]}`
+                        ? `${bankSizeForSubject(sub).toLocaleString()} Offline Questions · ${SUBJECT_DESCRIPTIONS[sub]}`
                         : SUBJECT_DESCRIPTIONS[sub]}
                     </p>
                   </button>
@@ -336,13 +340,14 @@ export const SessionConfigView: React.FC<SessionConfigViewProps> = ({
                 id="cfg-question-count"
                 type="number"
                 min={MIN_QUESTIONS_PER_SESSION}
-                max={category === 'question_bank_pdf' ? 1000 : 120}
+                max={category === 'question_bank_pdf' ? (subjects.length === 1 ? bankSizeForSubject(subjects[0]) : 1000) : 200}
                 value={questionCount}
                 onChange={(e) => setQuestionCount(Number(e.target.value))}
                 className="mt-2 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-mono tabular-nums text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
               />
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {countPresets.map((val) => (
+                  (category === 'question_bank_pdf' && val > (subjects.length === 1 ? bankSizeForSubject(subjects[0]) : 1000)) ? null :
                   <button
                     key={val}
                     type="button"
@@ -447,7 +452,7 @@ export const SessionConfigView: React.FC<SessionConfigViewProps> = ({
                 <FileText className="w-4 h-4" aria-hidden="true" />
                 {showPdfPreview
                   ? 'Hide Question-Bank PDF Sheet'
-                  : `Browse / Print ${previewCount}–1,000 Qs PDF`}
+                  : `Browse / Print ${Math.min(previewCount, bankSizeForSubject(previewSubject)).toLocaleString()} Qs PDF`}
               </button>
             ) : (
               <span />
@@ -492,14 +497,14 @@ export const SessionConfigView: React.FC<SessionConfigViewProps> = ({
               >
                 {ALL_SUBJECTS.map((s) => (
                   <option key={s} value={s}>
-                    {s} (1,000 Q Bank)
+                    {s} ({bankSizeForSubject(s).toLocaleString()} Q Bank)
                   </option>
                 ))}
               </select>
 
               <select
                 aria-label="Questions count per subject in PDF"
-                value={previewCount}
+                value={Math.min(previewCount, bankSizeForSubject(previewSubject))}
                 onChange={(e) => {
                   setPreviewCount(Number(e.target.value));
                   setPreviewPage(1);
@@ -510,6 +515,7 @@ export const SessionConfigView: React.FC<SessionConfigViewProps> = ({
                 <option value={600}>600 Questions</option>
                 <option value={800}>800 Questions</option>
                 <option value={1000}>1,000 Questions</option>
+                {previewSubject === 'Mathematics' && <option value={1500}>1,500 Questions</option>}
               </select>
 
               <select
@@ -537,7 +543,7 @@ export const SessionConfigView: React.FC<SessionConfigViewProps> = ({
                     mode,
                     subjects: [previewSubject],
                     chapters: [],
-                    questionCount: previewCount,
+                    questionCount: Math.min(previewCount, bankSizeForSubject(previewSubject)),
                     secondsPerQuestion: Number(secondsPerQuestion),
                     totalMinutesLimit: Math.max(Number(totalMinutesLimit), Math.round(previewCount * 0.5)),
                   })
@@ -545,7 +551,7 @@ export const SessionConfigView: React.FC<SessionConfigViewProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800 cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                Solve {previewCount} Qs as Editable PDF
+                Solve {Math.min(previewCount, bankSizeForSubject(previewSubject)).toLocaleString()} Qs as Editable PDF
               </button>
 
               <button

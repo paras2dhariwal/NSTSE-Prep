@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   generateBankQuestionsForSubject,
+  bankSizeForSubject,
   generateSessionQuestions,
   MIN_QUESTIONS_PER_SESSION,
   QUESTIONS_PER_SUBJECT_BANK,
@@ -93,12 +94,14 @@ test('stopping or leaving a session changes questions completely instead of shuf
 test('1000-question PDF bank generates 400-800+ Class 9 Medium-to-Critical questions per subject', () => {
   const allowedLabels = new Set(['Medium', 'Hard', 'Complex', 'Critical', 'Super Critical']);
   for (const subject of ALL_SUBJECTS) {
-    const bank600 = generateBankQuestionsForSubject(subject, 0, QUESTIONS_PER_SUBJECT_BANK);
-    const tailBatch = generateBankQuestionsForSubject(subject, QUESTIONS_PER_SUBJECT_BANK - 25, 25);
-    assert.equal(bank600.length, QUESTIONS_PER_SUBJECT_BANK);
+    const size = bankSizeForSubject(subject);
+    const bank600 = generateBankQuestionsForSubject(subject, 0, size);
+    const tailBatch = generateBankQuestionsForSubject(subject, size - 25, 25);
+    assert.equal(bank600.length, size);
+    assert.equal(new Set(bank600.map(q => q.prompt.trim().toLowerCase())).size, size);
     assert.equal(tailBatch.length, 25);
-    assert.equal(tailBatch[24].questionNumber, 1000);
-    assert.ok(tailBatch[24].bankRef?.endsWith('-1000'));
+    assert.equal(tailBatch[24].questionNumber, size);
+    assert.ok(tailBatch[24].bankRef?.endsWith('-' + size));
     assert.deepEqual(tailBatch, bank600.slice(-25), 'Bank slices must be stable');
 
     const seenLevels = new Set<string>();
@@ -140,7 +143,24 @@ test('chapter-wise questions stay within the selected chapters and report their 
   assert.equal(questions.length, 50);
   for (const question of questions) {
     assert.ok(['Triangles', 'Coding & Decoding'].includes(question.chapter));
-    assert.equal(question.difficultyTier, ALL_TEMPLATES.find(t => t.id === question.templateId)?.tier);
+    const template = ALL_TEMPLATES.find(t => t.id === question.templateId);
+    if (template) assert.equal(question.difficultyTier, template.tier);
+  }
+});
+
+test('features have disjoint question text', () => {
+  const seen = new Set<string>();
+  for (const category of ['subject_wise', 'chapter_wise', 'full_length', 'question_bank_pdf'] as const) {
+    const questions = generateSessionQuestions({
+      category, mode: 'quiz', subjects: ['Mathematics', 'Critical Thinking'],
+      chapters: category === 'chapter_wise' ? ['Triangles', 'Coding & Decoding'] : [],
+      questionCount: 100, secondsPerQuestion: 45, totalMinutesLimit: 100,
+    }, new Set(), 42);
+    for (const q of questions) {
+      const key = q.prompt.trim().toLowerCase().replace(/\s+/g, ' ');
+      assert.equal(seen.has(key), false, category + ': ' + q.prompt);
+      seen.add(key);
+    }
   }
 });
 

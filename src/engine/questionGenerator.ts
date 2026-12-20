@@ -4,16 +4,30 @@ import {
   SessionConfig,
   SubjectId,
 } from '../types/nstse';
-import { SeededRNG } from './prng';
+import { hashString, SeededRNG } from './prng';
 import { CHEM_BIO_CT_TEMPLATES } from './templatesChemBioCT';
 import { EXTRA_CHAPTER_TEMPLATES } from './templatesExtra';
 import { HIGHER_ORDER_TEMPLATES } from './templatesHigherOrder';
 import { EXPANDED_TEMPLATES } from './templatesExpanded';
+import { buildAdditionalExercise } from './uniqueExercises';
 import { MATH_PHYSICS_TEMPLATES, QuestionTemplate } from './templatesMathPhysics';
 import { getChaptersForSubjects, resolveChapterNames } from '../data/syllabus';
 
 export const MIN_QUESTIONS_PER_SESSION = 25;
 export const QUESTIONS_PER_SUBJECT_BANK = 1000;
+export function bankSizeForSubject(subject: SubjectId): number {
+  return subject === 'Mathematics' ? 1500 : QUESTIONS_PER_SUBJECT_BANK;
+}
+
+const FEATURE_INDEX = { subject_wise: 0, chapter_wise: 1, full_length: 2, question_bank_pdf: 3 } as const;
+// A normalized question belongs to exactly one feature, including across retries.
+function ownsPrompt(prompt: string, feature: keyof typeof FEATURE_INDEX): boolean {
+  return hashString(prompt.trim().toLowerCase().replace(/\s+/g, ' ')) % 4 === FEATURE_INDEX[feature];
+}
+
+function promptSignature(prompt: string): string {
+  return 'prompt:' + prompt.trim().toLowerCase().replace(/\s+/g, ' ');
+}
 
 export const ALL_TEMPLATES: QuestionTemplate[] = [
   ...MATH_PHYSICS_TEMPLATES,
@@ -65,6 +79,10 @@ export function validateSessionConfig(config: SessionConfig): string | null {
   if (!Number.isFinite(config.questionCount) || config.questionCount < MIN_QUESTIONS_PER_SESSION) {
     return `Minimum ${MIN_QUESTIONS_PER_SESSION} questions required per session.`;
   }
+  if (config.category === 'question_bank_pdf' &&
+      config.questionCount > [...new Set(config.subjects)].reduce((sum, subject) => sum + bankSizeForSubject(subject), 0)) {
+    return 'The requested count exceeds the selected question banks.';
+  }
   if (!Number.isFinite(config.secondsPerQuestion) || config.secondsPerQuestion < 10) {
     return 'Time per question must be at least 10 seconds.';
   }
@@ -112,6 +130,19 @@ export function generateSessionQuestions(
   seenSignatures: Set<string>,
   sessionNonce: number
 ): Question[] {
+  if (config.category === 'question_bank_pdf') {
+    const subjects = [...new Set(config.subjects)];
+    const banks = subjects.map(s => generateBankQuestionsForSubject(s, 0, bankSizeForSubject(s)));
+    const result: Question[] = [];
+    for (let i = 0; result.length < config.questionCount && banks.some(b => i < b.length); i++) {
+      for (const bank of banks) {
+        if (bank[i] && result.length < config.questionCount) {
+          result.push({ ...bank[i], questionNumber: result.length + 1 });
+        }
+      }
+    }
+    return result;
+  }
   const pool = getPoolForConfig(config);
   if (pool.length === 0) {
     throw new Error('No question templates available for the selected configuration.');
@@ -143,24 +174,23 @@ export function generateSessionQuestions(
 
     let chosen: Question | null = null;
 
-    for (let attempt = 0; attempt < 28; attempt++) {
+    for (let attempt = 0; attempt < 240; attempt++) {
       const seed = `nstse-${sessionNonce}-slot-${i}-try-${attempt}`;
       const rng = new SeededRNG(seed);
-      const template = pickTemplateForSlot(
-        chapterPool,
-        assignedSubject,
-        desiredTier,
-        rng,
-        attempt > 6 ? [] : recentTemplateIds
-      );
-      const built = template.build(rng, sessionNonce + i * 31 + attempt);
-      const signature = `${template.id}::${built.paramKey}`;
+      const fallbackPool = pool.filter(t => t.subject === assignedSubject);
+      const template = attempt < 20
+        ? pickTemplateForSlot(chapterPool, assignedSubject, desiredTier, rng, recentTemplateIds)
+        : attempt < 60
+          ? rng.pick(chapterPool)
+          : rng.pick(fallbackPool);
+      const extra = attempt >= 60 ? buildAdditionalExercise(chapter, desiredTier, rng) : null;
+      const built = extra ?? template.build(rng, sessionNonce + i * 31 + attempt);
+      const templateId = extra ? 'additional-' + chapter + '-' + desiredTier : template.id;
+      const signature = promptSignature(built.prompt);
       const promptKey = built.prompt.trim().toLowerCase();
 
-      if (
-        (!seenSignatures.has(signature) && !usedInPaper.has(signature) && !usedInPaper.has(promptKey)) ||
-        attempt === 27
-      ) {
+      if (ownsPrompt(built.prompt, config.category) &&
+        !seenSignatures.has(signature) && !usedInPaper.has(signature) && !usedInPaper.has(promptKey)) {
         usedInPaper.add(signature);
         usedInPaper.add(promptKey);
         recentTemplateIds.push(template.id);
@@ -169,7 +199,7 @@ export function generateSessionQuestions(
           100,
           Math.max(8, Math.round(10 + (i / Math.max(1, total - 1)) * 90))
         );
-        const effectiveTier = template.tier;
+        const effectiveTier = extra ? desiredTier : template.tier;
         const bankNumber = ((sessionNonce * 17 + i * 37 + attempt * 13) % QUESTIONS_PER_SUBJECT_BANK) + 1;
         const bankRef =
           config.category === 'question_bank_pdf'
@@ -179,11 +209,11 @@ export function generateSessionQuestions(
         chosen = {
           id: `q-${sessionNonce}-${i + 1}`,
           signature,
-          templateId: template.id,
+          templateId,
           subject: template.subject,
-          chapter: template.chapter,
-          topicTag: template.topicTag,
-          difficultyTier: effectiveTier,
+          chapter: extra ? chapter : template.chapter,
+          topicTag: extra ? chapter : template.topicTag,
+          difficultyTier: extra ? desiredTier : effectiveTier,
           difficultyLabel: TIER_LABELS[effectiveTier],
           difficultyScore: scoreForTier(effectiveTier, progressiveScore),
           questionNumber: i + 1,
@@ -198,9 +228,8 @@ export function generateSessionQuestions(
       }
     }
 
-    if (chosen) {
-      questions.push(chosen);
-    }
+    if (!chosen) throw new Error('This selection has exhausted its fresh questions. Try fewer questions or more chapters.');
+    questions.push(chosen);
   }
 
   return questions;
@@ -211,8 +240,8 @@ function scoreForTier(tier: DifficultyTier, positionScore: number): number {
 }
 
 /** The bank uses five equal, stable ranges, independent of the requested slice. */
-function bankTier(index: number): DifficultyTier {
-  return Math.min(5, Math.floor(index / (QUESTIONS_PER_SUBJECT_BANK / 5)) + 1) as DifficultyTier;
+function bankTier(index: number, size: number): DifficultyTier {
+  return Math.min(5, Math.floor(index / (size / 5)) + 1) as DifficultyTier;
 }
 
 /**
@@ -220,43 +249,75 @@ function bankTier(index: number): DifficultyTier {
  * for browsing or exporting, while interactive practice sessions still use
  * anti-repeat nonces so stopped/paused sessions never serve identical problems.
  */
+const bankCache = new Map<SubjectId, Question[]>();
+
 export function generateBankQuestionsForSubject(
   subject: SubjectId,
   startIndexZeroBased: number,
   count: number
 ): Question[] {
+  const size = bankSizeForSubject(subject);
+  const start = Math.max(0, Math.min(size - 1, Math.floor(startIndexZeroBased)));
+  let bank = bankCache.get(subject);
+  if (!bank) {
+    bank = buildSubjectBank(subject);
+    bankCache.set(subject, bank);
+  }
+  return bank.slice(start, start + Math.max(0, Math.floor(count)));
+}
+
+function buildSubjectBank(subject: SubjectId): Question[] {
   const pool = ALL_TEMPLATES.filter((t) => t.subject === subject);
-  const clampedStart = Math.max(0, Math.min(QUESTIONS_PER_SUBJECT_BANK - 1, startIndexZeroBased));
-  const actualCount = Math.min(count, QUESTIONS_PER_SUBJECT_BANK - clampedStart);
+  const size = bankSizeForSubject(subject);
   const out: Question[] = [];
+  const usedPrompts = new Set<string>();
   const chapters = getChaptersForSubjects([subject]).map((chapter) => chapter.name)
     .filter((name) => pool.some((t) => t.chapter === name));
   if (!chapters.length) return out;
 
-  for (let offset = 0; offset < actualCount; offset++) {
-    const bankIdx = clampedStart + offset;
-    const desiredTier = bankTier(bankIdx);
+  for (let bankIdx = 0; bankIdx < size; bankIdx++) {
+    const desiredTier = bankTier(bankIdx, size);
     const rng = new SeededRNG(`bank-${subject}-${bankIdx}`);
     const chapter = chapters[bankIdx % chapters.length];
     const chapterPool = pool.filter((t) => t.chapter === chapter);
     const distance = Math.min(...chapterPool.map((t) => Math.abs(t.tier - desiredTier)));
     const tierPool = chapterPool.filter((t) => Math.abs(t.tier - desiredTier) === distance);
-    const template = rng.pick(tierPool);
-    const built = template.build(rng, bankIdx + 100);
+    let template = rng.pick(tierPool);
+    let built = template.build(rng, bankIdx + 100);
+    let extra = false;
+    const acceptable = (prompt: string) => ownsPrompt(prompt, 'question_bank_pdf') &&
+      !usedPrompts.has(prompt.trim().toLowerCase());
+    for (let attempt = 0; !acceptable(built.prompt) && attempt < 1000; attempt++) {
+      if (attempt >= 5) {
+        const additional = buildAdditionalExercise(chapter, desiredTier, rng);
+        if (additional && acceptable(additional.prompt)) {
+          built = additional;
+          extra = true;
+          break;
+        }
+      }
+      const candidates = attempt < 30 ? tierPool : attempt < 100 ? chapterPool : pool;
+      template = rng.pick(candidates);
+      built = template.build(rng, bankIdx + 100 + attempt);
+    }
+    if (!acceptable(built.prompt)) {
+      throw new Error('No PDF questions available for ' + chapter);
+    }
+    usedPrompts.add(built.prompt.trim().toLowerCase());
     const num = bankIdx + 1;
-    const effectiveTier = template.tier;
+    const effectiveTier = extra ? desiredTier : template.tier;
     const progressiveScore = Math.min(
       100,
-      Math.max(10, Math.round(10 + (bankIdx / (QUESTIONS_PER_SUBJECT_BANK - 1)) * 90))
+      Math.max(10, Math.round(10 + (bankIdx / (size - 1)) * 90))
     );
 
     out.push({
       id: `bank-${SUBJECT_PREFIX[subject]}-${num}`,
-      signature: `${template.id}::${built.paramKey}::bank-${num}`,
-      templateId: template.id,
+      signature: promptSignature(built.prompt),
+      templateId: extra ? 'additional-' + chapter + '-' + desiredTier : template.id,
       subject,
-      chapter: template.chapter,
-      topicTag: template.topicTag,
+      chapter: extra ? chapter : template.chapter,
+      topicTag: extra ? chapter : template.topicTag,
       difficultyTier: effectiveTier,
       difficultyLabel: TIER_LABELS[effectiveTier],
       difficultyScore: scoreForTier(effectiveTier, progressiveScore),
