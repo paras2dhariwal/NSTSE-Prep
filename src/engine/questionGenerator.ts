@@ -183,7 +183,7 @@ export function generateSessionQuestions(
         : attempt < 60
           ? rng.pick(chapterPool)
           : rng.pick(fallbackPool);
-      const extra = attempt >= 60 ? buildAdditionalExercise(chapter, desiredTier, rng) : null;
+      const extra = attempt >= 5 ? buildAdditionalExercise(chapter, desiredTier, rng) : null;
       const built = extra ?? template.build(rng, sessionNonce + i * 31 + attempt);
       const templateId = extra ? 'additional-' + chapter + '-' + desiredTier : template.id;
       const signature = promptSignature(built.prompt);
@@ -210,7 +210,7 @@ export function generateSessionQuestions(
           id: `q-${sessionNonce}-${i + 1}`,
           signature,
           templateId,
-          subject: template.subject,
+          subject: assignedSubject,
           chapter: extra ? chapter : template.chapter,
           topicTag: extra ? chapter : template.topicTag,
           difficultyTier: extra ? desiredTier : effectiveTier,

@@ -17,7 +17,7 @@ export default defineConfig(() => {
           id: '/',
           name: 'NSTSE Class 9 Offline Prep',
           short_name: 'NSTSE 9',
-          description: 'Offline-first Class 9 NSTSE prep with adaptive quizzes, mocks, 5000-Q editable PDF bank, AI mentor, and reports.',
+          description: 'Class 9 NSTSE quizzes, mocks, 1,500 Mathematics questions, 1,000 questions per other subject, AI mentor, and reports.',
           theme_color: '#0f172a',
           background_color: '#f8fafc',
           display: 'standalone',
@@ -78,7 +78,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
+          enabled: false,
           type: 'module',
         },
       }),

@@ -8,7 +8,7 @@ export const SyllabusOverview: React.FC<{ subjects?: SubjectId[] }> = ({ subject
   const chapters = getChaptersForSubjects(relevant);
 
   return (
-    <details className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm">
+    <details open className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm">
       <summary className="cursor-pointer font-semibold text-slate-900">Mathematics and Critical Thinking syllabus</summary>
       <div className="mt-3 grid gap-4 sm:grid-cols-2">
         {relevant.map((subject) => (
